@@ -1,19 +1,29 @@
-// Sync `.all-contributorsrc` with the repository's contributor list from the GitHub REST API.
-// Adds newly detected humans (bots are skipped), refreshes avatar URLs, then lets
-// `all-contributors-cli generate` re-render the README table.
+// Sync `.all-contributorsrc` with real contributors of the project repository.
+//
+// Why not `/contributors`: that endpoint only counts commits reachable from the
+// DEFAULT branch, so anyone who lands work on `dev` (including squash merges from
+// pull requests) never shows up. Here we walk the commit list of every configured
+// branch and aggregate commit authors instead, which is both branch-agnostic and
+// squash-safe (a squash merge keeps the pull request author).
 //
 // Run by .github/workflows/contributors.yml on push and on a daily schedule.
 
 import { readFile, writeFile } from 'node:fs/promises';
 
 const RC_PATH = '.all-contributorsrc';
+const MAX_PAGES = 5; // 5 × 100 commits per branch is plenty for this project
 
 const rc = JSON.parse(await readFile(RC_PATH, 'utf8'));
-const owner = rc.projectOwner ?? process.env.GITHUB_REPOSITORY_OWNER;
-const repo = rc.projectName ?? process.env.GITHUB_REPOSITORY?.split('/')[1];
+
+const source = rc.source ?? {};
+const owner = source.owner ?? rc.projectOwner ?? process.env.GITHUB_REPOSITORY_OWNER;
+const repo = source.repo ?? rc.projectName ?? process.env.GITHUB_REPOSITORY?.split('/')[1];
+const branches = Array.isArray(source.branches) && source.branches.length
+  ? source.branches
+  : ['main'];
 
 if (!owner || !repo) {
-  console.error('Cannot determine owner/repo: set projectOwner/projectName in .all-contributorsrc.');
+  console.error('Cannot determine owner/repo: set source/projectOwner/projectName in .all-contributorsrc.');
   process.exit(1);
 }
 
@@ -26,62 +36,84 @@ if (process.env.GITHUB_TOKEN) {
   headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
 }
 
-// Page through /contributors; the endpoint caps at 100 per page.
-async function fetchContributors() {
-  const all = [];
-  for (let page = 1; page <= 10; page += 1) {
-    const url = `https://api.github.com/repos/${owner}/${repo}/contributors?per_page=100&page=${page}`;
+async function fetchBranchCommits(branch) {
+  const commits = [];
+  for (let page = 1; page <= MAX_PAGES; page += 1) {
+    const url = `https://api.github.com/repos/${owner}/${repo}/commits`
+      + `?sha=${encodeURIComponent(branch)}&per_page=100&page=${page}`;
     const res = await fetch(url, { headers });
-    if (res.status === 204) break; // empty repository
-    if (!res.ok) {
-      throw new Error(`GitHub API ${res.status} ${res.statusText} for ${url}`);
-    }
+    if (res.status === 404 || res.status === 409) return commits; // empty repo / branch gone
+    if (!res.ok) throw new Error(`GitHub API ${res.status} ${res.statusText} for ${url}`);
     const batch = await res.json();
     if (!Array.isArray(batch) || batch.length === 0) break;
-    all.push(...batch);
+    commits.push(...batch);
     if (batch.length < 100) break;
   }
-  return all;
+  return commits;
 }
 
-const isBot = (c) => c.type === 'Bot' || /\[bot\]$/i.test(c.login ?? '');
+const isBot = (login) => /\[bot\]$/i.test(login ?? '');
 const skip = new Set((rc.skipContributors ?? []).map((s) => s.toLowerCase()));
 
-const contributors = await fetchContributors();
-const current = new Map((rc.contributors ?? []).map((c) => [c.login.toLowerCase(), c]));
-const defaultContributions = rc.defaultContributions ?? ['code'];
-
-const log = [];
-for (const c of contributors) {
-  if (!c.login || isBot(c) || skip.has(c.login.toLowerCase())) continue;
-
-  const existing = current.get(c.login.toLowerCase());
-  const fresh = {
-    login: c.login,
-    name: existing?.name ?? c.login,
-    avatar_url: c.avatar_url,
-    profile: `https://github.com/${c.login}`,
-    contributions: existing?.contributions ?? defaultContributions,
-  };
-
-  if (!existing) {
-    log.push(`+ ${c.login} (${c.contributions} commits, ${defaultContributions.join(', ')})`);
-  } else if (existing.avatar_url !== fresh.avatar_url) {
-    log.push(`~ ${c.login} (avatar refreshed)`);
-  } else {
-    fresh.avatar_url = existing.avatar_url;
-    fresh.profile = existing.profile ?? fresh.profile;
-    fresh.name = existing.name ?? fresh.name;
+// De-duplicate by sha: dev/other branches usually contain the main history too.
+const unique = new Map();
+for (const branch of branches) {
+  for (const commit of await fetchBranchCommits(branch)) {
+    if (commit?.sha && !unique.has(commit.sha)) unique.set(commit.sha, commit);
   }
-  current.set(c.login.toLowerCase(), { ...existing, ...fresh });
 }
 
-// Keep the API order (most commits first); contributors only declared in the rc file go last.
+const counts = new Map(); // login -> { count, author }
+const anonymous = new Set();
+for (const commit of unique.values()) {
+  const login = commit.author?.login;
+  if (!login) {
+    const name = commit.commit?.author?.name;
+    if (name) anonymous.add(name);
+    continue;
+  }
+  const info = counts.get(login) ?? { count: 0, author: commit.author };
+  info.count += 1;
+  counts.set(login, info);
+}
+
+const current = new Map((rc.contributors ?? []).map((c) => [c.login.toLowerCase(), c]));
+const defaultContributions = rc.defaultContributions ?? ['code'];
+const log = [];
+
+for (const [login, info] of counts) {
+  if (isBot(login) || skip.has(login.toLowerCase())) continue;
+  const existing = current.get(login.toLowerCase());
+  const author = info.author;
+
+  if (existing) {
+    const avatar = author.avatar_url ?? existing.avatar_url;
+    current.set(login.toLowerCase(), {
+      ...existing,
+      login: author.login ?? existing.login,
+      avatar_url: avatar,
+      profile: existing.profile ?? `https://github.com/${login}`,
+    });
+    if (existing.avatar_url !== avatar) log.push(`~ ${login} (avatar refreshed)`);
+  } else {
+    const created = {
+      login,
+      name: existing?.name ?? login,
+      avatar_url: author.avatar_url ?? `https://github.com/${login}.png`,
+      profile: `https://github.com/${login}`,
+      contributions: defaultContributions,
+    };
+    current.set(login.toLowerCase(), created);
+    log.push(`+ ${login} (${info.count} commit${info.count > 1 ? 's' : ''})`);
+  }
+}
+
+// Commit count first (most active on top), then any extra entries only declared by hand.
 const ordered = [];
 const seen = new Set();
-for (const c of contributors) {
-  const key = c.login?.toLowerCase();
-  if (!key || !current.has(key) || seen.has(key)) continue;
+for (const login of counts.keys()) {
+  const key = login.toLowerCase();
+  if (!current.has(key) || seen.has(key) || isBot(login) || skip.has(key)) continue;
   ordered.push(current.get(key));
   seen.add(key);
 }
@@ -90,12 +122,15 @@ for (const [key, c] of current) {
 }
 
 const next = { ...rc, contributors: ordered };
-const before = JSON.stringify(rc);
-const after = JSON.stringify(next);
+const before = `${JSON.stringify(rc)}\n`;
+const after = `${JSON.stringify(next)}\n`;
 
 if (before === after) {
   console.log('Contributors already up to date.');
 } else {
   await writeFile(RC_PATH, `${JSON.stringify(next, null, 2)}\n`, 'utf8');
   console.log(log.length ? log.join('\n') : 'Contributor metadata updated.');
+  if (anonymous.size) {
+    console.log(`Skipped commits without a linked GitHub account: ${[...anonymous].join(', ')}`);
+  }
 }
