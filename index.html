@@ -46,6 +46,9 @@
   html{-webkit-text-size-adjust:100%}
   body{
     margin:0;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
     background:var(--bg);
     color:var(--fg);
     font:15px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI","Noto Sans SC","Microsoft YaHei",sans-serif;
@@ -233,6 +236,61 @@
   .dl:hover::after{color:var(--link)}
   .hint{margin:14px 0 0;max-width:72ch;font-size:12px;color:var(--muted)}
 
+  .news{margin-top:56px;padding-top:22px;border-top:1px solid var(--border)}
+  .news-list{margin:16px 0 0;padding:0;list-style:none}
+  .news-item{
+    display:grid;
+    grid-template-columns:104px minmax(0,1fr);
+    gap:16px;
+    padding:16px 0;
+    border-top:1px solid var(--border);
+  }
+  .news-item:first-child{border-top:0;padding-top:0}
+  .news-item:last-child{padding-bottom:0}
+  .news-date{
+    margin:0;
+    font:11px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+    letter-spacing:.03em;
+    color:var(--muted);
+    font-variant-numeric:tabular-nums;
+    white-space:nowrap;
+  }
+  .news-body{min-width:0}
+  .news-text{margin:0;font-size:14px;line-height:1.65}
+  .news-note{margin:10px 0 0;font-size:12.5px;line-height:1.6;color:var(--muted)}
+  .news-link{
+    display:inline-block;
+    margin-top:8px;
+    font:11.5px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+    color:var(--link);
+    overflow-wrap:anywhere;
+  }
+  .news-link:hover{text-decoration:underline;text-underline-offset:2px}
+  .formula{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:baseline;
+    justify-content:center;
+    gap:10px;
+    margin:16px 0 0;
+    padding:16px 0;
+    border-top:1px solid var(--border);
+    border-bottom:1px solid var(--border);
+    font-family:"STIX Two Math","Cambria Math","Latin Modern Math",serif;
+    font-size:clamp(19px,4.4vw,32px);
+    line-height:1.25;
+    text-align:center;
+  }
+  .formula-eq{color:var(--muted);font-size:.8em}
+  .formula-note{
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI","Noto Sans SC","Microsoft YaHei",sans-serif;
+    font-size:12px;
+    letter-spacing:0;
+    color:var(--muted);
+    white-space:nowrap;
+  }
+  .formula math{font-size:1em;line-height:1}
+
   .legal{
     margin-top:64px;
     padding-top:22px;
@@ -257,6 +315,7 @@
     .sidebar{position:static;max-height:none;width:100%}
     .intro h1{font-size:clamp(28px,7vw,40px)}
     .downloads{margin-top:44px}
+    .news{margin-top:44px}
     .legal{margin-top:48px}
   }
   /* 视口较矮时，侧边栏内容放不进一屏：改为随页面滚动，避免出现嵌套滚动条。 */
@@ -268,12 +327,99 @@
     .brand img{height:24px}
     .status{font-size:11.5px}
     .dl-grid{grid-template-columns:minmax(0,1fr)}
+    .news-item{grid-template-columns:1fr;gap:6px;padding:14px 0}
+    .news-date{font-size:10.5px}
+    .formula{font-size:clamp(18px,6.6vw,26px);gap:8px;padding:14px 0}
+    .formula-note{font-size:11.5px}
   }
   @media (max-width:300px){
     .brand img{height:22px}
     .status{font-size:11px}
     .status .col-badge{width:56px}
     .intro h1{font-size:23px}
+  }
+
+  /* ---------- 贡献者墙（页面最底部） ---------- */
+  .contrib{
+    margin-top:auto;
+    border-top:1px solid var(--border);
+    background:var(--panel);
+  }
+  .contrib-inner{
+    max-width:1180px;
+    margin:0 auto;
+    padding:36px 28px 44px;
+  }
+  .contrib-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+  .contrib-head h2{
+    margin:0;
+    font-size:13px;
+    font-weight:700;
+    letter-spacing:.12em;
+    text-transform:uppercase;
+    color:var(--muted);
+  }
+  .contrib-count{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .contrib-thanks{margin:9px 0 0;font-size:16px;font-weight:600}
+  .contrib-meta{margin:7px 0 0;max-width:78ch;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+  .contrib-meta a{color:var(--link)}
+  .contrib-meta a:hover{text-decoration:underline;text-underline-offset:2px}
+  .contrib-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(108px,1fr));
+    gap:12px;
+    margin:22px 0 0;
+    padding:0;
+    list-style:none;
+  }
+  .contrib-card{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:9px;
+    padding:16px 10px 14px;
+    border:1px solid var(--border);
+    border-radius:14px;
+    background:var(--card);
+    transition:border-color .15s ease,background-color .15s ease;
+  }
+  .contrib-card:hover{border-color:var(--link);background:var(--hover)}
+  .contrib-card:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+  .avatar,
+  .avatar-init{
+    width:56px;
+    height:56px;
+    border-radius:50%;
+    border:1px solid var(--border);
+    background:var(--ph-bg);
+  }
+  .avatar{object-fit:cover}
+  .avatar-init{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    color:var(--ph-fg);
+    font-size:18px;
+    font-weight:700;
+  }
+  .contrib-name{
+    max-width:100%;
+    font-size:12.5px;
+    font-weight:600;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .contrib-types{font-size:12px;line-height:1;letter-spacing:.05em}
+
+  @media (max-width:880px){
+    .contrib-inner{padding:28px 18px 36px}
+  }
+  @media (max-width:480px){
+    .contrib-grid{grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:10px}
+    .avatar,
+    .avatar-init{width:48px;height:48px}
+    .contrib-thanks{font-size:15px}
   }
 </style>
 </head>
@@ -403,7 +549,6 @@
       <ul class="facts">
         <li>GHC 9.14.1</li>
         <li>GPL-3.0-or-later</li>
-        <li>8 个平台 · main / dev</li>
       </ul>
     </header>
 
@@ -446,7 +591,39 @@
           <span class="dl-file">expander2-hs-windows.zip</span>
         </a>
       </div>
-      <p class="hint">每个压缩包内含可执行文件、README 与 LICENSE；Linux 与 Windows 版经 UPX 压缩。</p>
+    </section>
+
+    <section class="news" aria-labelledby="news-title">
+      <div class="section-head">
+        <h2 id="news-title">消息</h2>
+      </div>
+      <ol class="news-list">
+        <li class="news-item">
+          <p class="news-date"><time datetime="2026-12-04">2026年12月4日</time></p>
+          <div class="news-body">
+            <p class="news-text">Adam P. Goucher 与 GPT-6.2 Astra 证明了 BMS（BM4）的极限等于 Z₂ 的证明论序数，并给出 Lean 4 形式化验证。</p>
+            <a class="news-link" href="https://github.com/apgoucher/z2_eq_bm4/tree/master">github.com/apgoucher/z2_eq_bm4/tree/master</a>
+          </div>
+        </li>
+        <li class="news-item">
+          <p class="news-date"><time datetime="2026-12-12">2026年12月12日</time></p>
+          <div class="news-body">
+            <p class="news-text">Sigmoid 与 GPT-6.3 Astra 证明了 n+1 行 BMS 的极限等于 Π¹ₙ-CA₀ 的证明论序数，并给出 Lean 4 形式化验证。</p>
+            <div class="formula" role="img" aria-label="n 加 1 行 BMS 的极限等于 Pi 1 n CA 0 的证明论序数">
+              <span>n+1 行 BMS 极限</span>
+              <span class="formula-eq">=</span>
+              <math display="inline" aria-label="Pi 1 n CA 0">
+                <msubsup><mi>Π</mi><mi>n</mi><mn>1</mn></msubsup>
+                <mo>−</mo>
+                <msub><mtext>CA</mtext><mn>0</mn></msub>
+              </math>
+              <span class="formula-note">的证明论序数</span>
+            </div>
+            <p class="news-note">结果公布后，googology 社区长达数年的猜想得到验证；这是该社区有史以来最大的数学贡献。</p>
+            <a class="news-link" href="https://github.com/hzyhhzy/proof-theoretic-ordinal-results">github.com/hzyhhzy/proof-theoretic-ordinal-results</a>
+          </div>
+        </li>
+      </ol>
     </section>
 
     <footer class="legal">
@@ -459,8 +636,18 @@
 
 </div>
 
+<footer class="contrib" aria-labelledby="contrib-title">
+  <div class="contrib-inner">
+    <div class="contrib-head">
+      <h2 id="contrib-title">Contributors</h2>
+      <span class="contrib-count" id="contrib-count"></span>
+    </div>
+    <p class="contrib-thanks">感谢各位的付出和贡献</p>
+    <ul class="contrib-grid" id="contrib-grid"></ul>
+  </div>
+</footer>
+
 <script>
-  /* 徽章占位：加载完成前显示“加载中”，10 秒仍未成功则显示“加载超时”。 */
   (function () {
     var TIMEOUT = 10000;
     function markFailed(ph, text) {
@@ -522,15 +709,116 @@
         if (url) { card.href = url; linked += 1; }
       });
       if (linked) {
-        note.textContent = '最新 nightly：' + latest.tag_name + '（' + String(latest.created_at).slice(0, 10) + '）。点击卡片直接下载对应压缩包。';
+        note.textContent = '最新 nightly：' + latest.tag_name + '（' + String(latest.created_at).slice(0, 10) + '）。';
       }
     }).catch(function () {
-      note.textContent = '未能读取最新 nightly，点击卡片将打开 Releases 页面选择压缩包。';
+      note.textContent = '未能读取最新 nightly';
+    });
+  })();
+
+  /* 贡献者墙：先渲染内置名单，再实时拉取 .all-contributorsrc 覆盖，网络失败时保持兜底内容。 */
+  (function () {
+    var OWNER = 'Cream-CN';
+    var REPO = 'ex2hsdash';
+    var FALLBACK = [
+      {
+        login: 'Cream-CN',
+        name: '王强',
+        avatar_url: 'https://avatars.githubusercontent.com/u/223054377?v=4',
+        profile: 'https://github.com/Cream-CN',
+        contributions: ['code', 'design', 'doc', 'maintenance']
+      }
+    ];
+    var TYPES = {
+      a11y: '♿', audio: '🔊', blog: '📝', bug: '🐛', business: '💼', code: '💻',
+      content: '📝', data: '🔣', design: '🎨', doc: '📖', eventOrganizer: '📆',
+      example: '💡', finance: '💵', fundingFinding: '💵', ideas: '🤔', infra: '🚇',
+      maintenance: '🚧', mannequin: '🧩', marketing: '📣', mentoring: '🧑‍🏫',
+      metrics: '📈', platform: '📦', plugin: '🔌', projectManagement: '📆',
+      promotion: '📣', question: '💬', review: '👀', security: '🛡️', talk: '📢',
+      test: '⚠️', tool: '🔧', translation: '🌐', tutorial: '✅', userTesting: '🧪',
+      video: '📹'
+    };
+
+    var grid = document.getElementById('contrib-grid');
+    var count = document.getElementById('contrib-count');
+    var meta = document.getElementById('contrib-meta');
+    if (!grid) return;
+
+    function emojis(list) {
+      return (list || []).map(function (type) { return TYPES[type] || '✨'; }).join(' ');
+    }
+
+    function render(list) {
+      grid.textContent = '';
+      list.forEach(function (person) {
+        var login = person.login || '';
+        var name = person.name || login;
+        var url = person.profile || (login ? 'https://github.com/' + login : '#');
+        var types = person.contributions || [];
+
+        var li = document.createElement('li');
+        var card = document.createElement('a');
+        card.className = 'contrib-card';
+        card.href = url;
+        card.title = name + (types.length ? ' · ' + types.join(', ') : '');
+
+        var avatar = document.createElement('img');
+        avatar.className = 'avatar';
+        avatar.src = person.avatar_url || (login ? 'https://github.com/' + login + '.png?size=112' : '');
+        avatar.alt = name;
+        avatar.width = 56;
+        avatar.height = 56;
+        avatar.loading = 'lazy';
+        avatar.decoding = 'async';
+        avatar.addEventListener('error', function () {
+          var initial = document.createElement('span');
+          initial.className = 'avatar-init';
+          initial.textContent = String(name).trim().charAt(0).toUpperCase() || '?';
+          if (avatar.parentNode) avatar.parentNode.replaceChild(initial, avatar);
+        });
+
+        var label = document.createElement('span');
+        label.className = 'contrib-name';
+        label.textContent = name;
+
+        var badges = document.createElement('span');
+        badges.className = 'contrib-types';
+        badges.textContent = emojis(types);
+        badges.title = types.join(', ');
+
+        card.appendChild(avatar);
+        card.appendChild(label);
+        card.appendChild(badges);
+        li.appendChild(card);
+        grid.appendChild(li);
+      });
+      if (count) count.textContent = '共 ' + list.length + ' 位';
+    }
+
+    grid.setAttribute('data-source', 'fallback');
+    render(FALLBACK);
+    if (!window.fetch) return;
+
+    fetch('https://api.github.com/repos/' + OWNER + '/' + REPO + '/contents/.all-contributorsrc', {
+      headers: { Accept: 'application/vnd.github+json' }
+    }).then(function (res) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    }).then(function (file) {
+      var base64 = String((file && file.content) || '').replace(/\s+/g, '');
+      if (!base64) throw new Error('empty content');
+      var bytes = Uint8Array.from(atob(base64), function (ch) { return ch.charCodeAt(0); });
+      return JSON.parse(new TextDecoder('utf-8').decode(bytes));
+    }).then(function (rc) {
+      var list = (rc && rc.contributors) || [];
+      if (!list.length) throw new Error('no contributors');
+      grid.setAttribute('data-source', 'live');
+      render(list);
+    }).catch(function () {
+      if (meta) meta.textContent = '读取失败';
     });
   })();
 </script>
-<!-- 若 shields.io 不可达，可把 CI 徽章换成 GitHub 原生 badge.svg，例如：
-     https://github.com/cream-cn/expander2.haskell/actions/workflows/ci.yml/badge.svg?branch=main
-     分支名必须用小写 dev（GitHub 的分支名区分大小写）。 -->
 </body>
 </html>
