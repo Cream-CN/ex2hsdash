@@ -1,0 +1,35 @@
+{
+  "projectName": "ex2hsdash",
+  "projectOwner": "Cream-CN",
+  "repoType": "github",
+  "repoHost": "https://github.com",
+  "files": [
+    "README.md"
+  ],
+  "imageSize": 100,
+  "commit": false,
+  "contributorsPerLine": 7,
+  "contributorsSortAlphabetically": false,
+  "skipContributors": [
+    "dependabot[bot]",
+    "github-actions[bot]"
+  ],
+  "defaultContributions": [
+    "code"
+  ],
+  "badgeTemplate": "[![All Contributors](https://img.shields.io/badge/all_contributors-<%= contributors.length %>-orange.svg?style=flat-square)](#contributors-)",
+  "contributors": [
+    {
+      "login": "Cream-CN",
+      "name": "王强",
+      "avatar_url": "https://avatars.githubusercontent.com/u/223054377?v=4",
+      "profile": "https://github.com/Cream-CN",
+      "contributions": [
+        "code",
+        "design",
+        "doc",
+        "maintenance"
+      ]
+    }
+  ]
+}

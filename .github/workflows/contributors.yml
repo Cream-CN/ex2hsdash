@@ -1,0 +1,48 @@
+name: Update contributors
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'README.md'
+  schedule:
+    # Every day at 03:17 UTC — picks up contributors whose commits predate the badge.
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: contributors-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Sync contributors from GitHub API
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node .github/scripts/sync-contributors.mjs
+
+      - name: Render README section
+        run: npx --yes all-contributors-cli@7 generate
+
+      - name: Commit if changed
+        run: |
+          if git diff --quiet -- README.md .all-contributorsrc; then
+            echo "Contributors already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md .all-contributorsrc
+          git commit -m "docs: sync contributors list"
+          git push
