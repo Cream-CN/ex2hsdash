@@ -4,133 +4,482 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>expander2.haskell 官方页面 </title>
+<meta name="description" content="expander2.haskell：CI 状态、nightly 构建与 Release 下载。">
+<title>expander2.haskell</title>
 <style>
   :root{
     color-scheme: light dark;
     --bg:#ffffff;
     --fg:#1f2328;
-    --muted:#636c76;
+    --muted:#59636e;
+    --border:#d8dee4;
+    --panel:#f6f8fa;
+    --panel-2:#eef1f4;
+    --card:#ffffff;
+    --hover:#f3f5f7;
+    --link:#5d4f85;
+    --ph-bg:#eaeef2;
+    --ph-fg:#57606a;
     --plate:transparent;
+    --shadow:0 1px 2px rgba(31,35,40,.05),0 10px 30px rgba(31,35,40,.06);
   }
   @media (prefers-color-scheme: dark){
     :root{
       --bg:#0d1117;
       --fg:#e6edf3;
-      --muted:#8b949e;
+      --muted:#9198a1;
+      --border:#30363d;
+      --panel:#161b22;
+      --panel-2:#1c2128;
+      --card:#0d1117;
+      --hover:#1c2128;
+      --link:#a371f7;
+      --ph-bg:#21262d;
+      --ph-fg:#8b949e;
       --plate:#ffffff;
+      --shadow:0 1px 2px rgba(0,0,0,.5),0 10px 30px rgba(0,0,0,.35);
     }
   }
   *,
   *::before,
   *::after{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
   body{
     margin:0;
-    padding:72px 24px 80px;
     background:var(--bg);
     color:var(--fg);
-    font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI","Noto Sans SC","Microsoft YaHei",sans-serif;
-    text-align:center;
+    font:15px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI","Noto Sans SC","Microsoft YaHei",sans-serif;
     -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
   }
-  main{max-width:1040px;margin:0 auto}
   a{color:inherit;text-decoration:none}
-  .row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;margin:0}
-  .row+.row{margin-top:14px}
-  .gpl a{display:inline-flex;padding:5px 6px;border-radius:6px;background:var(--plate)}
-  img{display:block;zoom:1.5}
-  h2{margin:54px 0 16px;font-size:13px;font-weight:600;letter-spacing:.1em;color:var(--muted)}
-  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(248px,1fr));gap:14px 12px;justify-items:center;margin:0}
-  .release{margin-top:56px}
-  .row.meta{margin-top:44px}
-  .ph{display:inline-flex;align-items:center;justify-content:center;min-width:9.5em;height:30px;padding:0 12px;border-radius:4px;background:#eaeef2;color:#57606a;font-size:13px;line-height:1;white-space:nowrap}
+  img{display:block}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+  .shell{
+    max-width:1180px;
+    margin:0 auto;
+    padding:32px 28px 72px;
+    display:grid;
+    grid-template-columns:clamp(280px,25vw,320px) minmax(0,1fr);
+    gap:44px;
+    align-items:start;
+  }
+
+  /* ---------- 左侧自适应侧边栏 ---------- */
+  .sidebar{
+    position:sticky;
+    top:24px;
+    max-height:calc(100vh - 48px);
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:16px;
+    padding:18px;
+    box-shadow:var(--shadow);
+    text-align:center;
+    scrollbar-width:thin;
+    scrollbar-color:var(--border) transparent;
+  }
+  .sidebar::-webkit-scrollbar{width:8px}
+  .sidebar::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+
+  .brand{display:flex;flex-direction:column;align-items:center;gap:7px}
+  .brand-row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px}
+  .brand a{display:inline-flex;padding:2px;border-radius:6px}
+  .brand img{height:26px;width:auto}
+  .brand-name{margin:0;font-size:12px;font-weight:500;letter-spacing:.03em;color:var(--muted)}
+
+  .block{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    margin-top:14px;
+    padding-top:12px;
+    border-top:1px solid var(--border);
+  }
+  .block h2{
+    margin:0;
+    font-size:10.5px;
+    font-weight:700;
+    letter-spacing:.16em;
+    color:var(--muted);
+    text-transform:uppercase;
+  }
+  .row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px}
+  .row a{display:inline-flex;padding:1px;border-radius:5px}
+  .row img{max-width:100%;height:auto}
+
+  .status{width:100%;table-layout:fixed;border-collapse:collapse;font-size:12px;line-height:1.2}
+  .status thead th{
+    padding:0 0 6px;
+    font-size:10px;
+    font-weight:600;
+    letter-spacing:.08em;
+    color:var(--muted);
+    text-align:center;
+  }
+  .status thead th:first-child{text-align:left}
+  .status .col-badge{width:62px}
+  .status tbody th{
+    padding:2px 0;
+    text-align:left;
+    font-weight:500;
+    color:var(--fg);
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .status tbody td{height:24px;padding:2px 0;text-align:center}
+  .status tbody td a{display:inline-flex;padding:1px;border-radius:4px}
+  .status tbody tr:hover{background:var(--hover)}
+
+  .ph{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    height:20px;
+    padding:0 6px;
+    border-radius:4px;
+    background:var(--ph-bg);
+    color:var(--ph-fg);
+    font-size:10.5px;
+    line-height:1;
+    white-space:nowrap;
+  }
   .ph.is-failed{background:#ffebe6;color:#cf222e}
+  .ph-lg{height:26px;font-size:11px}
+
+  /* ---------- 主内容 ---------- */
+  main{min-width:0}
+  .intro{max-width:760px;padding-top:4px}
+  .eyebrow{
+    margin:0 0 10px;
+    font-size:11px;
+    font-weight:700;
+    letter-spacing:.18em;
+    text-transform:uppercase;
+    color:var(--muted);
+  }
+  .intro h1{
+    margin:0;
+    font-size:clamp(30px,3.6vw,44px);
+    line-height:1.08;
+    letter-spacing:-.022em;
+    font-weight:700;
+    text-wrap:balance;
+  }
+  .lede{margin:16px 0 0;max-width:62ch;font-size:15.5px;color:var(--muted)}
+  .facts{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0;padding:0;list-style:none}
+  .facts li{
+    padding:3px 10px;
+    border:1px solid var(--border);
+    border-radius:999px;
+    background:var(--panel);
+    font-size:12px;
+    color:var(--muted);
+    font-variant-numeric:tabular-nums;
+  }
+
+  .downloads{margin-top:56px}
+  .section-head h2{
+    margin:0;
+    font-size:13px;
+    font-weight:700;
+    letter-spacing:.12em;
+    text-transform:uppercase;
+    color:var(--muted);
+  }
+  .note{margin:8px 0 0;max-width:72ch;font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}
+  .dl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-top:16px}
+  .dl{
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    gap:7px;
+    padding:13px 40px 13px 15px;
+    border:1px solid var(--border);
+    border-radius:12px;
+    background:var(--card);
+    transition:border-color .15s ease,background-color .15s ease;
+  }
+  .dl:hover{border-color:var(--link);background:var(--panel)}
+  .dl:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+  .dl-top{display:flex;align-items:baseline;gap:8px}
+  .dl-name{font-size:14px;font-weight:600}
+  .dl-arch{
+    font-size:10.5px;
+    font-weight:600;
+    letter-spacing:.06em;
+    color:var(--muted);
+    text-transform:uppercase;
+  }
+  .dl-file{
+    font:11px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+    color:var(--muted);
+    overflow-wrap:anywhere;
+  }
+  .dl::after{
+    content:"\2193";
+    position:absolute;
+    right:14px;
+    top:50%;
+    transform:translateY(-50%);
+    font-size:16px;
+    color:var(--muted);
+    transition:color .15s ease;
+  }
+  .dl:hover::after{color:var(--link)}
+  .hint{margin:14px 0 0;max-width:72ch;font-size:12px;color:var(--muted)}
+
+  .legal{
+    margin-top:64px;
+    padding-top:22px;
+    border-top:1px solid var(--border);
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:16px 22px;
+  }
+  .gpl{display:inline-flex;padding:5px;border-radius:8px;background:var(--plate)}
+  .gpl img{height:63px;width:auto}
+  .legal p{margin:0;max-width:46ch;font-size:12.5px;color:var(--muted)}
+  .legal p a{color:var(--link)}
+  .legal p a:hover{text-decoration:underline;text-underline-offset:2px}
+
   @media (prefers-color-scheme: dark){
-    .ph{background:#21262d;color:#8b949e}
     .ph.is-failed{background:#3d1416;color:#ff7b72}
+  }
+
+  @media (max-width:880px){
+    .shell{grid-template-columns:minmax(0,1fr);gap:32px;max-width:760px;padding:24px 18px 56px}
+    .sidebar{position:static;max-height:none;width:100%}
+    .intro h1{font-size:clamp(28px,7vw,40px)}
+    .downloads{margin-top:44px}
+    .legal{margin-top:48px}
+  }
+  /* 视口较矮时，侧边栏内容放不进一屏：改为随页面滚动，避免出现嵌套滚动条。 */
+  @media (min-width:881px) and (max-height:760px){
+    .sidebar{position:static;max-height:none}
+  }
+  @media (max-width:480px){
+    .sidebar{padding:16px 14px;border-radius:14px}
+    .brand img{height:24px}
+    .status{font-size:11.5px}
+    .dl-grid{grid-template-columns:minmax(0,1fr)}
+  }
+  @media (max-width:300px){
+    .brand img{height:22px}
+    .status{font-size:11px}
+    .status .col-badge{width:56px}
+    .intro h1{font-size:23px}
   }
 </style>
 </head>
 <body>
-<main>
-  <div class="row">
-    <a href="https://www.haskell.org/"><img src="https://img.shields.io/badge/Haskell-%235D4F85?logo=haskell&amp;labelColor=333333" alt="Haskell" width="73" height="20"></a>
-    <a href="https://www.haskell.org/ghc/"><img src="https://img.shields.io/badge/GHC-9.14.1-%235D4F85?logo=haskell&amp;labelColor=333333" alt="GHC 9.14.1" width="97" height="20"></a>
-  </div>
+<div class="shell">
 
-  
-  <div class="row gpl">
-    <a href="https://www.gnu.org/licenses/gpl-3.0.html"><img src="data:image/png;base64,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" alt="GPLv3 or later" width="150" height="63"></a>
-  </div>
-
-  <section>
-    <h2>发布版</h2>
-    <div class="grid">
-      <a href="https://github.com/cream-cn/expander2.haskell/actions/workflows/ci.yml?query=branch%3Amain"><img src="https://github.com/cream-cn/expander2.haskell/actions/workflows/ci.yml/badge.svg?branch=main" alt="GNU/Linux"></a>
-      <a href="https://github.com/cream-cn/expander2.haskell/actions/workflows/ci-linux32.yml?query=branch%3Amain"><img src="https://github.com/cream-cn/expander2.haskell/actions/workflows/ci-linux32.yml/badge.svg?branch=main" alt="GNU/Linux-i386"></a>
-      <a href="https://github.com/cream-cn/expander2.haskell/actions/workflows/ci-macos-arm64.yml?query=branch%3Amain"><img src="https://github.com/cream-cn/expander2.haskell/actions/workflows/ci-macos-arm64.yml/badge.svg?branch=main" alt="MacOS-arm64"></a>
-      <a href="https://github.com/cream-cn/expander2.haskell/actions/workflows/ci-macos-x86_64.yml?query=branch%3Amain"><img src="https://github.com/cream-cn/expander2.haskell/actions/workflows/ci-macos-x86_64.yml/badge.svg?branch=main" alt="MacOS-x86_64"></a>
-      <a href="https://github.com/cream-cn/expander2.haskell/actions/workflows/ci-freebsd.yml?query=branch%3Amain"><img src="https://github.com/cream-cn/expander2.haskell/actions/workflows/ci-freebsd.yml/badge.svg?branch=main" alt="FreeBSD"></a>
-      <a href="https://github.com/cream-cn/expander2.haskell/actions/workflows/ci-openbsd.yml?query=branch%3Amain"><img src="https://github.com/cream-cn/expander2.haskell/actions/workflows/ci-openbsd.yml/badge.svg?branch=main" alt="OpenBSD"></a>
-      <a href="https://github.com/cream-cn/expander2.haskell/actions/workflows/ci-netbsd.yml?query=branch%3Amain"><img src="https://github.com/cream-cn/expander2.haskell/actions/workflows/ci-netbsd.yml/badge.svg?branch=main" alt="NetBSD"></a>
-      <a href="https://github.com/cream-cn/expander2.haskell/actions/workflows/ci-windows.yml?query=branch%3Amain"><img src="https://github.com/cream-cn/expander2.haskell/actions/workflows/ci-windows.yml/badge.svg?branch=main" alt="Windows"></a>
+  <aside class="sidebar" aria-label="项目状态侧边栏">
+    <div class="brand">
+      <div class="brand-row">
+        <a href="https://www.haskell.org/" title="Haskell 官网">
+          <img src="https://img.shields.io/badge/Haskell-%235D4F85?logo=haskell&amp;labelColor=333333" alt="Haskell" width="73" height="20" data-ph-width="95">
+        </a>
+        <a href="https://www.haskell.org/ghc/" title="GHC 官网">
+          <img src="https://img.shields.io/badge/GHC-9.14.1-%235D4F85?logo=haskell&amp;labelColor=333333" alt="GHC 9.14.1" width="97" height="20" data-ph-width="126">
+        </a>
+      </div>
+      <p class="brand-name">expander2.haskell</p>
     </div>
-  </section>
 
-  <section>
-    <h2>开发版</h2>
-    <div class="grid">
-      <a href="https://github.com/cream-cn/expander2.haskell/actions/workflows/ci.yml?query=branch%3ADev"><img src="https://github.com/cream-cn/expander2.haskell/actions/workflows/ci.yml/badge.svg?branch=Dev" alt="GNU/Linux"></a>
-      <a href="https://github.com/cream-cn/expander2.haskell/actions/workflows/ci-linux32.yml?query=branch%3ADev"><img src="https://github.com/cream-cn/expander2.haskell/actions/workflows/ci-linux32.yml/badge.svg?branch=Dev" alt="GNU/Linux-i386"></a>
-      <a href="https://github.com/cream-cn/expander2.haskell/actions/workflows/ci-macos-arm64.yml?query=branch%3ADev"><img src="https://github.com/cream-cn/expander2.haskell/actions/workflows/ci-macos-arm64.yml/badge.svg?branch=Dev" alt="MacOS-arm64"></a>
-      <a href="https://github.com/cream-cn/expander2.haskell/actions/workflows/ci-macos-x86_64.yml?query=branch%3ADev"><img src="https://github.com/cream-cn/expander2.haskell/actions/workflows/ci-macos-x86_64.yml/badge.svg?branch=Dev" alt="MacOS-x86_64"></a>
-      <a href="https://github.com/cream-cn/expander2.haskell/actions/workflows/ci-freebsd.yml?query=branch%3ADev"><img src="https://github.com/cream-cn/expander2.haskell/actions/workflows/ci-freebsd.yml/badge.svg?branch=Dev" alt="FreeBSD"></a>
-      <a href="https://github.com/cream-cn/expander2.haskell/actions/workflows/ci-openbsd.yml?query=branch%3ADev"><img src="https://github.com/cream-cn/expander2.haskell/actions/workflows/ci-openbsd.yml/badge.svg?branch=Dev" alt="OpenBSD"></a>
-      <a href="https://github.com/cream-cn/expander2.haskell/actions/workflows/ci-netbsd.yml?query=branch%3ADev"><img src="https://github.com/cream-cn/expander2.haskell/actions/workflows/ci-netbsd.yml/badge.svg?branch=Dev" alt="NetBSD"></a>
-      <a href="https://github.com/cream-cn/expander2.haskell/actions/workflows/ci-windows.yml?query=branch%3ADev"><img src="https://github.com/cream-cn/expander2.haskell/actions/workflows/ci-windows.yml/badge.svg?branch=Dev" alt="Windows"></a>
-    </div>
-  </section>
+    <section class="block">
+      <h2>仓库</h2>
+      <div class="row">
+        <a href="https://github.com/Cream-CN/expander2.haskell" title="GitHub 仓库">
+          <img src="https://img.shields.io/badge/GitHub-cream--cn%2Fexpander2.haskell-blue?style=flat&amp;logo=github&amp;logoColor=white" alt="GitHub 仓库：cream-cn/expander2.haskell" data-ph-width="231">
+        </a>
+      </div>
+    </section>
 
-  <div class="row release">
-    <a href="https://github.com/cream-cn/expander2.haskell/releases"><img src="https://img.shields.io/badge/release-%E4%B8%8B%E8%BD%BD-%232ea44f" alt="Release 下载" width="82" height="20"></a>
-  </div>
+    <section class="block">
+      <h2>发布</h2>
+      <div class="row">
+        <a href="https://github.com/Cream-CN/expander2.haskell/releases" title="打开 Releases 页面">
+          <img src="https://img.shields.io/badge/release-%E4%B8%8B%E8%BD%BD-%232ea44f" alt="Release 下载" width="82" height="20" data-ph-width="82">
+        </a>
+        <a href="https://github.com/Cream-CN/expander2.haskell/releases" title="Release 累计下载量">
+          <img src="https://img.shields.io/github/downloads/cream-cn/expander2.haskell/total?label=downloads" alt="Release 累计下载量" data-ph-width="92">
+        </a>
+      </div>
+    </section>
 
-  <div class="row meta">
-    <a href="https://github.com/cream-cn/expander2.haskell"><img src="https://img.shields.io/badge/GitHub-cream--cn%2Fexpander2.haskell-blue?style=flat" alt="GitHub 仓库：cream-cn/expander2.haskell"></a>
-  </div>
+    <section class="block">
+      <h2>CI 状态</h2>
+      <table class="status">
+        <caption class="sr-only">各平台在 main 与 dev 分支上的 CI 状态</caption>
+        <thead>
+          <tr>
+            <th scope="col"><span class="sr-only">平台</span></th>
+            <th scope="col" class="col-badge">main</th>
+            <th scope="col" class="col-badge">dev</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">GNU/Linux</th>
+            <td><a href="https://github.com/Cream-CN/expander2.haskell/actions/workflows/ci.yml?query=branch%3Amain" title="GNU/Linux · main 构建记录"><img src="https://img.shields.io/github/actions/workflow/status/cream-cn/expander2.haskell/ci.yml?branch=main&amp;label=" alt="GNU/Linux main CI 状态"></a></td>
+            <td><a href="https://github.com/Cream-CN/expander2.haskell/actions/workflows/ci.yml?query=branch%3Adev" title="GNU/Linux · dev 构建记录"><img src="https://img.shields.io/github/actions/workflow/status/cream-cn/expander2.haskell/ci.yml?branch=dev&amp;label=" alt="GNU/Linux dev CI 状态"></a></td>
+          </tr>
+          <tr>
+            <th scope="row">GNU/Linux i386</th>
+            <td><a href="https://github.com/Cream-CN/expander2.haskell/actions/workflows/ci-linux32.yml?query=branch%3Amain" title="GNU/Linux i386 · main 构建记录"><img src="https://img.shields.io/github/actions/workflow/status/cream-cn/expander2.haskell/ci-linux32.yml?branch=main&amp;label=" alt="GNU/Linux i386 main CI 状态"></a></td>
+            <td><a href="https://github.com/Cream-CN/expander2.haskell/actions/workflows/ci-linux32.yml?query=branch%3Adev" title="GNU/Linux i386 · dev 构建记录"><img src="https://img.shields.io/github/actions/workflow/status/cream-cn/expander2.haskell/ci-linux32.yml?branch=dev&amp;label=" alt="GNU/Linux i386 dev CI 状态"></a></td>
+          </tr>
+          <tr>
+            <th scope="row">macOS arm64</th>
+            <td><a href="https://github.com/Cream-CN/expander2.haskell/actions/workflows/ci-macos-arm64.yml?query=branch%3Amain" title="macOS arm64 · main 构建记录"><img src="https://img.shields.io/github/actions/workflow/status/cream-cn/expander2.haskell/ci-macos-arm64.yml?branch=main&amp;label=" alt="macOS arm64 main CI 状态"></a></td>
+            <td><a href="https://github.com/Cream-CN/expander2.haskell/actions/workflows/ci-macos-arm64.yml?query=branch%3Adev" title="macOS arm64 · dev 构建记录"><img src="https://img.shields.io/github/actions/workflow/status/cream-cn/expander2.haskell/ci-macos-arm64.yml?branch=dev&amp;label=" alt="macOS arm64 dev CI 状态"></a></td>
+          </tr>
+          <tr>
+            <th scope="row">macOS x86_64</th>
+            <td><a href="https://github.com/Cream-CN/expander2.haskell/actions/workflows/ci-macos-x86_64.yml?query=branch%3Amain" title="macOS x86_64 · main 构建记录"><img src="https://img.shields.io/github/actions/workflow/status/cream-cn/expander2.haskell/ci-macos-x86_64.yml?branch=main&amp;label=" alt="macOS x86_64 main CI 状态"></a></td>
+            <td><a href="https://github.com/Cream-CN/expander2.haskell/actions/workflows/ci-macos-x86_64.yml?query=branch%3Adev" title="macOS x86_64 · dev 构建记录"><img src="https://img.shields.io/github/actions/workflow/status/cream-cn/expander2.haskell/ci-macos-x86_64.yml?branch=dev&amp;label=" alt="macOS x86_64 dev CI 状态"></a></td>
+          </tr>
+          <tr>
+            <th scope="row">FreeBSD</th>
+            <td><a href="https://github.com/Cream-CN/expander2.haskell/actions/workflows/ci-freebsd.yml?query=branch%3Amain" title="FreeBSD · main 构建记录"><img src="https://img.shields.io/github/actions/workflow/status/cream-cn/expander2.haskell/ci-freebsd.yml?branch=main&amp;label=" alt="FreeBSD main CI 状态"></a></td>
+            <td><a href="https://github.com/Cream-CN/expander2.haskell/actions/workflows/ci-freebsd.yml?query=branch%3Adev" title="FreeBSD · dev 构建记录"><img src="https://img.shields.io/github/actions/workflow/status/cream-cn/expander2.haskell/ci-freebsd.yml?branch=dev&amp;label=" alt="FreeBSD dev CI 状态"></a></td>
+          </tr>
+          <tr>
+            <th scope="row">OpenBSD</th>
+            <td><a href="https://github.com/Cream-CN/expander2.haskell/actions/workflows/ci-openbsd.yml?query=branch%3Amain" title="OpenBSD · main 构建记录"><img src="https://img.shields.io/github/actions/workflow/status/cream-cn/expander2.haskell/ci-openbsd.yml?branch=main&amp;label=" alt="OpenBSD main CI 状态"></a></td>
+            <td><a href="https://github.com/Cream-CN/expander2.haskell/actions/workflows/ci-openbsd.yml?query=branch%3Adev" title="OpenBSD · dev 构建记录"><img src="https://img.shields.io/github/actions/workflow/status/cream-cn/expander2.haskell/ci-openbsd.yml?branch=dev&amp;label=" alt="OpenBSD dev CI 状态"></a></td>
+          </tr>
+          <tr>
+            <th scope="row">NetBSD</th>
+            <td><a href="https://github.com/Cream-CN/expander2.haskell/actions/workflows/ci-netbsd.yml?query=branch%3Amain" title="NetBSD · main 构建记录"><img src="https://img.shields.io/github/actions/workflow/status/cream-cn/expander2.haskell/ci-netbsd.yml?branch=main&amp;label=" alt="NetBSD main CI 状态"></a></td>
+            <td><a href="https://github.com/Cream-CN/expander2.haskell/actions/workflows/ci-netbsd.yml?query=branch%3Adev" title="NetBSD · dev 构建记录"><img src="https://img.shields.io/github/actions/workflow/status/cream-cn/expander2.haskell/ci-netbsd.yml?branch=dev&amp;label=" alt="NetBSD dev CI 状态"></a></td>
+          </tr>
+          <tr>
+            <th scope="row">Windows</th>
+            <td><a href="https://github.com/Cream-CN/expander2.haskell/actions/workflows/ci-windows.yml?query=branch%3Amain" title="Windows · main 构建记录"><img src="https://img.shields.io/github/actions/workflow/status/cream-cn/expander2.haskell/ci-windows.yml?branch=main&amp;label=" alt="Windows main CI 状态"></a></td>
+            <td><a href="https://github.com/Cream-CN/expander2.haskell/actions/workflows/ci-windows.yml?query=branch%3Adev" title="Windows · dev 构建记录"><img src="https://img.shields.io/github/actions/workflow/status/cream-cn/expander2.haskell/ci-windows.yml?branch=dev&amp;label=" alt="Windows dev CI 状态"></a></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
 
-  <div class="row">
-    <a href="https://github.com/Cream-CN/Expander2.haskell/issues"><img src="https://img.shields.io/github/issues/Cream-CN/Expander2.haskell?style=flat&amp;logo=github&amp;logoColor=fff" alt="Open issues"></a>
-    <a href="https://github.com/Cream-CN/Expander2.haskell/issues?q=is%3Aissue+is%3Aclosed"><img src="https://img.shields.io/github/issues-closed/Cream-CN/Expander2.haskell?style=flat&amp;logo=github&amp;logoColor=fff" alt="Closed issues"></a>
-  </div>
+    <section class="block">
+      <h2>Issues / PRs</h2>
+      <table class="status">
+        <caption class="sr-only">Issue 与 Pull Request 的开启和关闭数量</caption>
+        <thead>
+          <tr>
+            <th scope="col"><span class="sr-only">类型</span></th>
+            <th scope="col" class="col-badge">Open</th>
+            <th scope="col" class="col-badge">Closed</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Issues</th>
+            <td><a href="https://github.com/Cream-CN/expander2.haskell/issues" title="查看开启的 Issue"><img src="https://img.shields.io/github/issues/Cream-CN/expander2.haskell?label=" alt="开启 Issue 数"></a></td>
+            <td><a href="https://github.com/Cream-CN/expander2.haskell/issues?q=is%3Aissue+is%3Aclosed" title="查看已关闭的 Issue"><img src="https://img.shields.io/github/issues-closed/Cream-CN/expander2.haskell?label=" alt="已关闭 Issue 数"></a></td>
+          </tr>
+          <tr>
+            <th scope="row">PRs</th>
+            <td><a href="https://github.com/Cream-CN/expander2.haskell/pulls" title="查看开启的 Pull Request"><img src="https://img.shields.io/github/issues-pr/Cream-CN/expander2.haskell?label=" alt="开启 PR 数"></a></td>
+            <td><a href="https://github.com/Cream-CN/expander2.haskell/pulls?q=is%3Apr+is%3Aclosed" title="查看已关闭的 Pull Request"><img src="https://img.shields.io/github/issues-pr-closed/Cream-CN/expander2.haskell?label=" alt="已关闭 PR 数"></a></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </aside>
 
-  <div class="row">
-    <a href="https://github.com/Cream-CN/Expander2.haskell/pulls"><img src="https://img.shields.io/github/issues-pr/Cream-CN/Expander2.haskell?style=flat&amp;logo=github&amp;logoColor=fff" alt="Open PR"></a>
-    <a href="https://github.com/Cream-CN/Expander2.haskell/pulls?q=is%3Apr+is%3Aclosed"><img src="https://img.shields.io/github/issues-pr-closed/Cream-CN/Expander2.haskell?style=flat&amp;logo=github&amp;logoColor=fff" alt="Closed PR"></a>
-  </div>
+  <main>
+    <header class="intro">
+      <h1>expander2.haskell</h1>
+      <ul class="facts">
+        <li>GHC 9.14.1</li>
+        <li>GPL-3.0-or-later</li>
+        <li>8 个平台 · main / dev</li>
+      </ul>
+    </header>
 
-  <!-- 若所在网络无法直连 github.com，可将上面 16 个 Actions 徽章换成 shields.io 镜像，例如：
-       https://img.shields.io/github/actions/workflow/status/cream-cn/expander2.haskell/ci.yml?branch=main
-       其余同理替换 workflows/<文件>.yml 与 ?branch=main|Dev 即可。 -->
-</main>
+    <section class="downloads" aria-labelledby="dl-title">
+      <div class="section-head">
+        <h2 id="dl-title">Nightly 构建</h2>
+        <p class="note" id="nightly-meta">main 全平台 CI 通过后自动发布。</p>
+      </div>
+      <div class="dl-grid">
+        <a class="dl" href="https://github.com/Cream-CN/expander2.haskell/releases" data-asset="expander2-hs-linux.zip">
+          <span class="dl-top"><span class="dl-name">GNU/Linux</span><span class="dl-arch">x86_64</span></span>
+          <span class="dl-file">expander2-hs-linux.zip</span>
+        </a>
+        <a class="dl" href="https://github.com/Cream-CN/expander2.haskell/releases" data-asset="expander2-hs-linux-i386.zip">
+          <span class="dl-top"><span class="dl-name">GNU/Linux</span><span class="dl-arch">i386</span></span>
+          <span class="dl-file">expander2-hs-linux-i386.zip</span>
+        </a>
+        <a class="dl" href="https://github.com/Cream-CN/expander2.haskell/releases" data-asset="expander2-hs-macos-arm64.zip">
+          <span class="dl-top"><span class="dl-name">macOS</span><span class="dl-arch">arm64</span></span>
+          <span class="dl-file">expander2-hs-macos-arm64.zip</span>
+        </a>
+        <a class="dl" href="https://github.com/Cream-CN/expander2.haskell/releases" data-asset="expander2-hs-macos-x86_64.zip">
+          <span class="dl-top"><span class="dl-name">macOS</span><span class="dl-arch">x86_64</span></span>
+          <span class="dl-file">expander2-hs-macos-x86_64.zip</span>
+        </a>
+        <a class="dl" href="https://github.com/Cream-CN/expander2.haskell/releases" data-asset="expander2-hs-freebsd-x86_64.zip">
+          <span class="dl-top"><span class="dl-name">FreeBSD</span><span class="dl-arch">x86_64</span></span>
+          <span class="dl-file">expander2-hs-freebsd-x86_64.zip</span>
+        </a>
+        <a class="dl" href="https://github.com/Cream-CN/expander2.haskell/releases" data-asset="expander2-hs-openbsd-x86_64.zip">
+          <span class="dl-top"><span class="dl-name">OpenBSD</span><span class="dl-arch">x86_64</span></span>
+          <span class="dl-file">expander2-hs-openbsd-x86_64.zip</span>
+        </a>
+        <a class="dl" href="https://github.com/Cream-CN/expander2.haskell/releases" data-asset="expander2-hs-netbsd-x86_64.zip">
+          <span class="dl-top"><span class="dl-name">NetBSD</span><span class="dl-arch">x86_64</span></span>
+          <span class="dl-file">expander2-hs-netbsd-x86_64.zip</span>
+        </a>
+        <a class="dl" href="https://github.com/Cream-CN/expander2.haskell/releases" data-asset="expander2-hs-windows.zip">
+          <span class="dl-top"><span class="dl-name">Windows</span><span class="dl-arch">64 位</span></span>
+          <span class="dl-file">expander2-hs-windows.zip</span>
+        </a>
+      </div>
+      <p class="hint">每个压缩包内含可执行文件、README 与 LICENSE；Linux 与 Windows 版经 UPX 压缩。</p>
+    </section>
+
+    <footer class="legal">
+      <a class="gpl" href="https://www.gnu.org/licenses/gpl-3.0.html" title="GNU 通用公共许可证 v3.0">
+        <img src="data:image/png;base64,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" alt="GPLv3 or later" width="150" height="63">
+      </a>
+      <p>本项目以 <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL v3.0 或更高版本</a>授权。</p>
+    </footer>
+  </main>
+
+</div>
 
 <script>
-  /* 徽章加载状态：未取回时显示“正在拉取图标”，10 秒仍未成功则显示“拉取图标超时” */
+  /* 徽章占位：加载完成前显示“加载中”，10 秒仍未成功则显示“加载超时”。 */
   (function () {
     var TIMEOUT = 10000;
-    function markFailed(ph) {
-      ph.textContent = '拉取图标超时';
+    function markFailed(ph, text) {
+      if (!ph || !ph.parentNode) return;
+      ph.textContent = text;
       ph.classList.add('is-failed');
     }
-    Array.prototype.forEach.call(document.querySelectorAll('main a > img'), function (img) {
+    Array.prototype.forEach.call(document.querySelectorAll('a > img'), function (img) {
       if (img.complete && img.naturalWidth > 0) return;
       var link = img.parentNode;
       var ph = document.createElement('span');
-      ph.className = 'ph';
-      ph.textContent = '正在拉取图标';
+      ph.className = 'ph' + (img.closest('.brand') ? ' ph-lg' : '');
+      var w = parseInt(img.getAttribute('data-ph-width'), 10);
+      if (!(w > 0)) w = parseInt(img.getAttribute('width'), 10);
+      ph.style.width = (w > 0 ? w : 56) + 'px';
+      ph.textContent = '加载中';
       link.insertBefore(ph, img);
       img.style.display = 'none';
-      var timer = setTimeout(function () { markFailed(ph); }, TIMEOUT);
+      var timer = setTimeout(function () { markFailed(ph, '加载超时'); }, TIMEOUT);
       img.addEventListener('load', function () {
         clearTimeout(timer);
         if (ph.parentNode) ph.parentNode.removeChild(ph);
@@ -138,14 +487,50 @@
       });
       img.addEventListener('error', function () {
         clearTimeout(timer);
-        markFailed(ph);
+        markFailed(ph, '加载失败');
       });
-      if (img.complete && img.naturalWidth === 0) {
-        clearTimeout(timer);
-        markFailed(ph);
+      if (img.complete && img.naturalWidth === 0) markFailed(ph, '加载失败');
+    });
+  })();
+
+  /* 把下载卡片指向最新的 nightly-* 预发布资产；失败则保留 Releases 页面链接。 */
+  (function () {
+    var note = document.getElementById('nightly-meta');
+    var cards = document.querySelectorAll('.dl[data-asset]');
+    if (!note || !cards.length || !window.fetch) return;
+    fetch('https://api.github.com/repos/Cream-CN/expander2.haskell/releases?per_page=20', {
+      headers: { Accept: 'application/vnd.github+json' }
+    }).then(function (res) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    }).then(function (list) {
+      if (!Array.isArray(list)) throw new Error('unexpected payload');
+      var nightly = list.filter(function (rel) {
+        return rel && !rel.draft && rel.prerelease && /^nightly-\d{8}-\d{6}-/.test(rel.tag_name || '');
+      }).sort(function (a, b) {
+        return new Date(b.created_at) - new Date(a.created_at);
+      });
+      if (!nightly.length) throw new Error('no nightly release');
+      var latest = nightly[0];
+      var assets = {};
+      (latest.assets || []).forEach(function (asset) {
+        assets[asset.name] = asset.browser_download_url;
+      });
+      var linked = 0;
+      Array.prototype.forEach.call(cards, function (card) {
+        var url = assets[card.getAttribute('data-asset')];
+        if (url) { card.href = url; linked += 1; }
+      });
+      if (linked) {
+        note.textContent = '最新 nightly：' + latest.tag_name + '（' + String(latest.created_at).slice(0, 10) + '）。点击卡片直接下载对应压缩包。';
       }
+    }).catch(function () {
+      note.textContent = '未能读取最新 nightly，点击卡片将打开 Releases 页面选择压缩包。';
     });
   })();
 </script>
+<!-- 若 shields.io 不可达，可把 CI 徽章换成 GitHub 原生 badge.svg，例如：
+     https://github.com/cream-cn/expander2.haskell/actions/workflows/ci.yml/badge.svg?branch=main
+     分支名必须用小写 dev（GitHub 的分支名区分大小写）。 -->
 </body>
 </html>
