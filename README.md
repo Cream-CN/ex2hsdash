@@ -26,4 +26,6 @@ Thanks goes to these wonderful people ([emoji key](https://allcontributors.org/d
 
 <!-- ALL-CONTRIBUTORS-LIST:END -->
 
+> 想让自己的贡献标成文档、设计、翻译等类型？在 `.all-contributorsrc` 里补一条（或直接改自己的 `contributions`），推送后工作流会自动重新生成上面的表格；只提交过代码的同学会被自动收录，无需手动登记。
+
 This project follows the [all-contributors](https://allcontributors.org/) specification. Contributions of any kind welcome!
