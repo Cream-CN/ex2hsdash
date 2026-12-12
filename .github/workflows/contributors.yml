@@ -22,6 +22,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # This repository uses the SHA-256 object format. checkout@v4 defaults to
+          # `git fetch +<github.sha>`, and GitHub cannot resolve a 64-char oid that way
+          # ("couldn't find remote ref"). Fetching all branch refs avoids the oid path.
+          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
